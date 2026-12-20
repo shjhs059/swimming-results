@@ -3,242 +3,214 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>孟穎個人游泳比賽成績查詢系統</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>游泳比賽成績查詢系統</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: #f8f9fa;
+      color: #202124;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+
+    /* 查詢篩選列 */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: #ffffff;
+      padding: 12px;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+    }
+    .toolbar input, .toolbar select {
+      padding: 8px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 14px;
+      background: #fff;
+      color: #202124;
+    }
+    .toolbar input {
+      flex: 1 1 220px;
+    }
+    .toolbar select {
+      flex: 0 1 160px;
+    }
+    .record-count {
+      margin-left: auto;
+      align-self: center;
+      font-size: 13px;
+      color: #5f6368;
+    }
+
+    /* 100% 仿試算表表格樣式 */
+    .sheet-wrap {
+      background: #ffffff;
+      border: 1px solid #dadce0;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid #e0e0e0;
+      padding: 8px 12px;
+      text-align: left;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    th {
+      background: #f1f3f4;
+      font-weight: 600;
+      color: #202124;
+      position: sticky;
+      top: 0;
+    }
+    tbody tr:hover {
+      background: #f8f9fa;
+    }
+    .status-cell {
+      text-align: center;
+      padding: 28px;
+      color: #5f6368;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen p-4 md:p-8">
-  <div class="max-w-5xl mx-auto space-y-6">
-    
-    <!-- 標題列 -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b pb-4">
-      <div>
-        <h1 class="text-2xl font-bold text-sky-900">🏊 孟穎個人游泳比賽成績查詢</h1>
-        <p id="statusText" class="text-sm text-slate-500 mt-1">載入資料中...</p>
-      </div>
-      <button onclick="fetchData()" class="self-start sm:self-auto px-4 py-2 bg-sky-600 text-white text-sm rounded-lg hover:bg-sky-700 transition">
-        重新整理成績
-      </button>
-    </header>
+<body>
+  <div class="container">
+    <h1>游泳比賽成績</h1>
 
-    <!-- 個人最佳成績 (PB) 卡片區 -->
-    <section>
-      <h2 class="text-lg font-semibold text-slate-700 mb-3">🏆 各項目個人最佳 (PB)</h2>
-      <div id="pbContainer" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
-    </section>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="搜尋任意欄位關鍵字...">
+      <select id="eventFilter" style="display:none;"><option value="">所有比賽項目</option></select>
+      <select id="poolFilter" style="display:none;"><option value="">所有水道類型</option></select>
+      <select id="resultFilter" style="display:none;"><option value="">所有比賽結果</option></select>
+      <span id="recordCount" class="record-count"></span>
+    </div>
 
-    <!-- 篩選條件列 -->
-    <section class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-3">
-      <div>
-        <label class="block text-xs text-slate-500 mb-1">比賽項目</label>
-        <select id="filterEvent" onchange="renderAll()" class="w-full border rounded-lg p-2 text-sm bg-slate-50">
-          <option value="ALL">全部項目</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-500 mb-1">水道類型</label>
-        <select id="filterPool" onchange="renderAll()" class="w-full border rounded-lg p-2 text-sm bg-slate-50">
-          <option value="ALL">全部水道（長池 / 短池）</option>
-          <option value="長池">長池 (50M)</option>
-          <option value="短池">短池 (25M)</option>
-        </select>
-      </div>
-      <div>
-        <label class="block text-xs text-slate-500 mb-1">出發方式</label>
-        <select id="filterStart" onchange="renderAll()" class="w-full border rounded-lg p-2 text-sm bg-slate-50">
-          <option value="ALL">全部出發方式</option>
-          <option value="跳台">跳台</option>
-          <option value="水中">水中</option>
-        </select>
-      </div>
-    </section>
-
-    <!-- 成績趨勢圖（選定單一項目時顯示） -->
-    <section id="chartSection" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 hidden">
-      <h2 id="chartTitle" class="text-base font-semibold text-slate-700 mb-2">成績進步趨勢（秒數越低越快）</h2>
-      <div class="h-60">
-        <canvas id="trendChart"></canvas>
-      </div>
-    </section>
-
-    <!-- 成績列表 -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-slate-100 text-slate-600">
-            <tr>
-              <th class="p-3">日期</th>
-              <th class="p-3">比賽名稱 / 地點</th>
-              <th class="p-3">項目</th>
-              <th class="p-3">成績</th>
-              <th class="p-3">條件</th>
-              <th class="p-3">狀態</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </section>
-
+    <div class="sheet-wrap">
+      <table>
+        <thead id="tableHead"></thead>
+        <tbody id="tableBody">
+          <tr><td class="status-cell">載入資料中...</td></tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 
   <script>
-    // ★ 步驟：將下方網址換成你的 Google Apps Script 部署網址
-    const API_URL = 'https://script.google.com/macros/s/AKfycbySvdDh01VXebrgGqcmmT--wsJfTIRvmdKR-aSmh5DNR2pXtTJHsmWjSnXmHb99MTmf/exec';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxR21b0HdVIhDzuyQK3ijiYtfP5eF2WHysE0x_CqY3KA5qe6FKDFHw7HBPk1yWAU5aC/exec';
 
-    let allRecords = [];
-    let chartInstance = null;
+    let sheetHeaders = [];
+    let sheetRows = [];
+    let colIdx = { event: -1, pool: -1, result: -1 };
 
-    // 時間字串 (如 00:00:43 或 00:43.25) 轉為總秒數，方便比較大小與畫圖
-    function timeToSeconds(timeStr) {
-      if (!timeStr || timeStr.trim() === '') return null;
-      const parts = timeStr.trim().split(':').map(Number);
-      if (parts.some(isNaN)) return null;
-      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-      if (parts.length === 2) return parts[0] * 60 + parts[1];
-      return parts[0];
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+      }[m]));
     }
 
-    async function fetchData() {
-      const statusEl = document.getElementById('statusText');
-      statusEl.textContent = '正在同步最新成績...';
-
+    async function loadSheet() {
       try {
-        if (!API_URL.startsWith('http')) {
-          throw new Error('尚未設定 API 網址，先載入本機範例資料');
-        }
         const res = await fetch(API_URL);
-        const json = await res.json();
-        allRecords = json.data;
-        statusEl.textContent = `最後更新：${new Date().toLocaleTimeString()}（共 ${allRecords.length} 筆紀錄）`;
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+
+        sheetHeaders = data.headers || [];
+        sheetRows = data.rows || [];
+
+        // 動態偵測篩選欄位位置（不寫死欄位順序）
+        colIdx.event = sheetHeaders.indexOf('比賽項目');
+        colIdx.pool = sheetHeaders.indexOf('水道類型');
+        colIdx.result = sheetHeaders.indexOf('比賽結果');
+
+        setupFilterDropdown('eventFilter', colIdx.event);
+        setupFilterDropdown('poolFilter', colIdx.pool);
+        setupFilterDropdown('resultFilter', colIdx.result);
+
+        renderHead();
+        renderBody(sheetRows);
       } catch (err) {
-        // 範例資料（與你的 CSV 結構相同，方便直接本機預覽）
-        allRecords = [
-          {"比賽名稱":"新北市115年《游泳》基層人才培訓分齡賽","比賽日期":"2026-12-19","比賽項目":"50M自由式","比賽成績":"00:00:34","比賽地點":"新北市基層選手游泳訓練館","水道類型":"長池","出發方式":"跳台","比賽結果":"完賽"},
-          {"比賽名稱":"2026 第七屆 XPORTS 盃游泳分齡邀請賽","比賽日期":"2026-12-13","比賽項目":"50M蛙式","比賽成績":"00:00:43","比賽地點":"臺北大學運動中心","水道類型":"短池","出發方式":"跳台","比賽結果":"完賽"},
-          {"比賽名稱":"2026 第七屆 XPORTS 盃游泳分齡邀請賽","比賽日期":"2026-12-13","比賽項目":"50M蝶式","比賽成績":"00:00:38","比賽地點":"臺北大學運動中心","水道類型":"短池","出發方式":"跳台","比賽結果":"完賽"},
-          {"比賽名稱":"2026第二屆元智盃全國分齡短水道游泳錦標賽","比賽日期":"2026-10-30","比賽項目":"50M蛙式","比賽成績":"00:00:45","比賽地點":"元智大學健康休閒中心游泳池","水道類型":"短池","出發方式":"水中","比賽結果":"完賽"},
-          {"比賽名稱":"2026第二屆元智盃全國分齡短水道游泳錦標賽","比賽日期":"2026-10-30","比賽項目":"50M仰式","比賽成績":"","比賽地點":"元智大學健康休閒中心游泳池","水道類型":"短池","出發方式":"水中","比賽結果":"未完賽"},
-          {"比賽名稱":"115年全國身心障國民運動會","比賽日期":"2026-05-25","比賽項目":"50M自由式","比賽成績":"00:00:35","比賽地點":"北市大詩欣館","水道類型":"長池","出發方式":"跳台","比賽結果":"完賽"},
-          {"比賽名稱":"115年全國身心障國民運動會","比賽日期":"2026-05-23","比賽項目":"50M蛙式","比賽成績":"00:00:46","比賽地點":"北市大詩欣館","水道類型":"長池","出發方式":"跳台","比賽結果":"完賽"}
-        ];
-        statusEl.textContent = `預覽模式（${err.message}）`;
+        document.getElementById('tableBody').innerHTML =
+          `<tr><td class="status-cell">讀取失敗，請確認 API 網址與權限設定（${escapeHtml(err.message)}）</td></tr>`;
       }
-
-      populateEventFilter();
-      renderPB();
-      renderAll();
     }
 
-    function populateEventFilter() {
-      const select = document.getElementById('filterEvent');
-      const current = select.value;
-      const events = [...new Set(allRecords.map(r => r['比賽項目']))];
-      select.innerHTML = '<option value="ALL">全部項目</option>' +
-        events.map(ev => `<option value="${ev}">${ev}</option>`).join('');
-      if (events.includes(current)) select.value = current;
-    }
+    function setupFilterDropdown(selectId, index) {
+      const select = document.getElementById(selectId);
+      if (index === -1) return;
 
-    function renderPB() {
-      const pbMap = {};
-      allRecords.forEach(r => {
-        if (r['比賽結果'] !== '完賽') return;
-        const sec = timeToSeconds(r['比賽成績']);
-        if (sec === null) return;
-        const key = `${r['比賽項目']} (${r['水道類型']})`;
-        if (!pbMap[key] || sec < pbMap[key].sec) {
-          pbMap[key] = { sec, time: r['比賽成績'], date: r['比賽日期'] };
-        }
+      const uniqueVals = [...new Set(sheetRows.map(r => r[index]).filter(v => v !== ''))];
+      uniqueVals.forEach(val => {
+        const opt = document.createElement('option');
+        opt.value = val;
+        opt.textContent = val;
+        select.appendChild(opt);
       });
-
-      const container = document.getElementById('pbContainer');
-      container.innerHTML = Object.entries(pbMap).map(([key, val]) => `
-        <div class="bg-white p-3 rounded-xl shadow-sm border border-sky-100">
-          <div class="text-xs text-slate-500">${key}</div>
-          <div class="text-xl font-bold text-sky-700 mt-1">${val.time}</div>
-          <div class="text-xs text-slate-400 mt-1">${val.date}</div>
-        </div>
-      `).join('');
+      select.style.display = 'inline-block';
     }
 
-    function renderAll() {
-      const ev = document.getElementById('filterEvent').value;
-      const pool = document.getElementById('filterPool').value;
-      const start = document.getElementById('filterStart').value;
+    function renderHead() {
+      const thead = document.getElementById('tableHead');
+      thead.innerHTML = `<tr>${sheetHeaders.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>`;
+    }
 
-      const filtered = allRecords.filter(r =>
-        (ev === 'ALL' || r['比賽項目'] === ev) &&
-        (pool === 'ALL' || r['水道類型'] === pool) &&
-        (start === 'ALL' || r['出發方式'] === start)
-      );
-
-      // 渲染表格
+    function renderBody(rows) {
       const tbody = document.getElementById('tableBody');
-      tbody.innerHTML = filtered.map(r => {
-        const isDone = r['比賽結果'] === '完賽';
-        const badgeClass = isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700';
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="p-3 whitespace-nowrap text-slate-600">${r['比賽日期']}</td>
-            <td class="p-3">
-              <div class="font-medium text-slate-800">${r['比賽名稱']}</div>
-              <div class="text-xs text-slate-400">${r['比賽地點']}</div>
-            </td>
-            <td class="p-3 whitespace-nowrap font-medium text-sky-800">${r['比賽項目']}</td>
-            <td class="p-3 whitespace-nowrap font-mono font-bold text-base">${r['比賽成績'] || '--'}</td>
-            <td class="p-3 whitespace-nowrap text-xs text-slate-500">${r['水道類型']} / ${r['出發方式']}</td>
-            <td class="p-3 whitespace-nowrap">
-              <span class="px-2 py-1 rounded-full text-xs font-medium ${badgeClass}">${r['比賽結果']}</span>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      const countEl = document.getElementById('recordCount');
+      countEl.textContent = `共 ${rows.length} 筆`;
 
-      renderChart(ev, filtered);
-    }
-
-    function renderChart(selectedEvent, filtered) {
-      const section = document.getElementById('chartSection');
-      const validPoints = filtered
-        .filter(r => r['比賽結果'] === '完賽' && timeToSeconds(r['比賽成績']) !== null)
-        .sort((a, b) => new Date(a['比賽日期']) - new Date(b['比賽日期']));
-
-      // 只有選擇特定項目且至少有 2 筆有效成績時才繪製趨勢圖
-      if (selectedEvent === 'ALL' || validPoints.length < 2) {
-        section.classList.add('hidden');
+      if (rows.length === 0) {
+        const span = Math.max(sheetHeaders.length, 1);
+        tbody.innerHTML = `<tr><td colspan="${span}" class="status-cell">查無資料</td></tr>`;
         return;
       }
 
-      section.classList.remove('hidden');
-      document.getElementById('chartTitle').textContent = `📈 ${selectedEvent} 成績趨勢（秒數越低越快）`;
-
-      const ctx = document.getElementById('trendChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-
-      chartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: validPoints.map(p => `${p['比賽日期']} (${p['水道類型']})`),
-          datasets: [{
-            label: '完賽秒數 (秒)',
-            data: validPoints.map(p => timeToSeconds(p['比賽成績'])),
-            borderColor: '#0284c7',
-            backgroundColor: 'rgba(2, 132, 199, 0.1)',
-            tension: 0.25,
-            fill: true
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: { title: { display: true, text: '秒數 (秒)' } }
-          }
-        }
-      });
+      // 100% 依試算表欄位數與原始字串輸出，空白格維持空白
+      tbody.innerHTML = rows.map(row => {
+        const cells = sheetHeaders.map((_, i) => `<td>${escapeHtml(row[i] ?? '')}</td>`).join('');
+        return `<tr>${cells}</tr>`;
+      }).join('');
     }
 
-    fetchData();
+    function applyFilters() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const eventVal = document.getElementById('eventFilter').value;
+      const poolVal = document.getElementById('poolFilter').value;
+      const resultVal = document.getElementById('resultFilter').value;
+
+      const filtered = sheetRows.filter(row => {
+        const matchKeyword = !keyword || row.some(cell => String(cell).toLowerCase().includes(keyword));
+        const matchEvent = !eventVal || colIdx.event === -1 || row[colIdx.event] === eventVal;
+        const matchPool = !poolVal || colIdx.pool === -1 || row[colIdx.pool] === poolVal;
+        const matchResult = !resultVal || colIdx.result === -1 || row[colIdx.result] === resultVal;
+        return matchKeyword && matchEvent && matchPool && matchResult;
+      });
+
+      renderBody(filtered);
+    }
+
+    ['searchInput', 'eventFilter', 'poolFilter', 'resultFilter'].forEach(id => {
+      document.getElementById(id).addEventListener('input', applyFilters);
+      document.getElementById(id).addEventListener('change', applyFilters);
+    });
+
+    loadSheet();
   </script>
 </body>
 </html>
