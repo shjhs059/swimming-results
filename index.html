@@ -1,159 +1,625 @@
-a<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Aice個人化即時游泳比賽成績查詢系統</title>
-  <!-- 載入 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- 載入 Inter 與 Noto Sans TC 字體 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>個人化即時游泳比賽成績查詢系統</title>
   <style>
+    :root {
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-soft: #e0f2fe;
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #dadce0;
+      --border-light: #e2e8f0;
+      --sheet-header: #f1f3f4;
+      --sheet-hover: #f8fafc;
+      --success: #10b981;
+      --danger: #e11d48;
+      --warning: #f59e0b;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+
+    /* 頂部導覽列 */
+    .header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-light);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: var(--shadow);
     }
-    /* 試算表捲軸微調 */
-    .sheet-scroll::-webkit-scrollbar {
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
       width: 8px;
       height: 8px;
+      border-radius: 50%;
+      background: var(--warning);
+      flex-shrink: 0;
     }
-    .sheet-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
+
+    .status-dot.connected { background: var(--success); }
+    .status-dot.error { background: var(--danger); }
+    .status-dot.loading { background: var(--warning); }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
-    .sheet-scroll::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
+
+    /* 按鈕樣式 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+      font-family: inherit;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: #bae6fd;
+      color: #0369a1;
+    }
+
+    .btn-soft:hover:not(:disabled) {
+      background: #bae6fd;
+    }
+
+    .spin {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* 主內容容器 */
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* 卡片區塊 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* 可收合 PB 看板 */
+    .pb-toggle {
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: background-color 0.15s;
+    }
+
+    .pb-toggle:hover {
+      background: #f8fafc;
+    }
+
+    .pb-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .pb-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: #0369a1;
+    }
+
+    .chevron {
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+    }
+
+    .chevron.open {
+      transform: rotate(180deg);
+    }
+
+    .pb-content {
+      display: none;
+      padding: 16px;
+      border-top: 1px solid var(--border-light);
+      background: #f8fafc;
+    }
+
+    .pb-content.open {
+      display: block;
+    }
+
+    .pb-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .pb-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+
+    .pb-event {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .pb-time {
+      margin-top: 4px;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary-hover);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pb-meta {
+      margin-top: 4px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pb-note {
+      margin: 12px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* 篩選工具列 */
+    .filter-card {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filter-controls {
+      display: grid;
+      grid-template-columns: 2fr repeat(3, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .select.hidden {
+      display: none;
+    }
+
+    .filter-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-light);
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .filter-footer strong {
+      color: var(--text);
+    }
+
+    /* 100% 仿 Google 試算表主表格 */
+    .sheet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .sheet-scroll {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 68vh;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
+    table.sheet-table th,
+    table.sheet-table td {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 13px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.sheet-table th:last-child,
+    table.sheet-table td:last-child {
+      border-right: none;
+    }
+
+    table.sheet-table thead th {
+      background: var(--sheet-header);
+      color: #202124;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+
+    table.sheet-table tbody tr:hover td {
+      background: var(--sheet-hover);
+    }
+
+    /* 狀態與錯誤提示框 */
+    .state-cell {
+      padding: 36px 20px !important;
+      text-align: center;
+      white-space: normal !important;
+      color: var(--text-muted);
+    }
+
+    .error-box {
+      max-width: 620px;
+      margin: 0 auto;
+      text-align: left;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 10px;
+      padding: 18px 20px;
+      color: #881337;
+    }
+
+    .error-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .error-detail {
+      font-size: 0.85rem;
+      margin: 0 0 12px;
+      color: #9f1239;
+      word-break: break-all;
+    }
+
+    .error-tips {
+      margin: 0 0 14px;
+      padding-left: 20px;
+      font-size: 0.85rem;
+      color: #4c0519;
+    }
+
+    .error-tips li {
+      margin-bottom: 6px;
+    }
+
+    .error-tips code {
+      background: rgba(255, 255, 255, 0.8);
+      padding: 1px 5px;
       border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
     }
-    .sheet-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+
+    /* 頁尾 */
+    .footer {
+      text-align: center;
+      padding: 16px 20px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* 浮動通知 Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 50;
+      max-width: 340px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: #fff;
+      background: #1e293b;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.success { background: #059669; }
+    .toast.error { background: #e11d48; }
+
+    /* 響應式斷點 */
+    @media (max-width: 840px) {
+      .filter-controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      .filter-controls .input {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .header-inner {
+        padding: 12px 14px;
+      }
+      .main {
+        padding: 14px;
+      }
+      .header-actions {
+        width: 100%;
+      }
+      .header-actions .btn {
+        flex: 1;
+      }
+      .filter-controls {
+        grid-template-columns: 1fr;
+      }
+      .filter-controls .input {
+        grid-column: span 1;
+      }
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body>
 
   <!-- 頂部導覽列 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <!-- 標題與狀態 -->
-        <div>
-          <div class="flex items-center gap-2.5">
-            <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-sky-600 text-white shadow-sm">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15c2.483 0 4.345-1.5 6-1.5s3.517 1.5 6 1.5 3.517-1.5 6-1.5M3 19c2.483 0 4.345-1.5 6-1.5s3.517 1.5 6 1.5 3.517-1.5 6-1.5M14.5 7.5a2 2 0 11-4 0 2 2 0 014 0zM6.5 11.5l3.5-2 3 2 4.5-2.5"/>
-              </svg>
-            </span>
-            <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">游泳比賽成績查詢系統</h1>
-          </div>
-          <div class="mt-1.5 flex items-center gap-2 text-xs sm:text-sm text-slate-500">
-            <span id="statusDot" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="statusText">目前顯示：內建示範資料</span>
-          </div>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <h1 class="brand-title">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 16c2 0 3.5-1.5 5-1.5s3 1.5 5 1.5 3.5-1.5 5-1.5 3 1.5 5 1.5"/>
+              <path d="M2 20c2 0 3.5-1.5 5-1.5s3 1.5 5 1.5 3.5-1.5 5-1.5 3 1.5 5 1.5"/>
+              <circle cx="13" cy="7" r="2"/>
+              <path d="M6 12l4-2.5 3 2 4.5-2.5"/>
+            </svg>
+          </span>
+          個人化即時游泳比賽成績查詢系統
+        </h1>
+        <div class="status-bar">
+          <span id="statusDot" class="status-dot loading"></span>
+          <span id="statusText">正在自動連線至後端 API...</span>
         </div>
+      </div>
 
-        <!-- 操作按鈕群組 -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="syncBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 active:bg-slate-100 transition cursor-pointer">
-            <svg id="syncIcon" class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-            </svg>
-            立即同步
-          </button>
-          <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-sky-600 text-white hover:bg-sky-700 active:bg-sky-800 shadow-sm transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
-            </svg>
-            串接後端 API
-          </button>
-        </div>
+      <div class="header-actions">
+        <button id="refreshBtn" type="button" class="btn btn-primary">
+          <svg id="refreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+          重新整理
+        </button>
+        <button id="exportBtn" type="button" class="btn btn-soft">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          匯出 CSV
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- 主要內容區 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+  <!-- 主要內容 -->
+  <main class="main">
 
-    <!-- 可收合：個人最佳成績 (PB) 快速檢視 -->
-    <section class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
-      <button id="pbToggleBtn" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-slate-50 transition cursor-pointer" aria-expanded="false">
-        <div class="flex items-center gap-2">
-          <svg class="w-5 h-5 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/>
+    <!-- 可收合：個人最佳成績 (PB) 看板 -->
+    <section class="card">
+      <button id="pbToggleBtn" type="button" class="pb-toggle" aria-expanded="false">
+        <span class="pb-toggle-left">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="6"/>
+            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>
           </svg>
-          <span class="font-semibold text-slate-800 text-sm sm:text-base">個人最佳成績（PB）快速檢視</span>
-          <span id="pbCountBadge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200">0 項</span>
-        </div>
-        <svg id="pbChevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+          個人最佳成績（PB）看板
+          <span id="pbCountBadge" class="pb-badge">0 項</span>
+        </span>
+        <svg id="pbChevron" class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"/>
         </svg>
       </button>
-      <div id="pbContent" class="hidden border-t border-slate-200 p-4 bg-slate-50/60">
-        <div id="pbGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
-        <p class="mt-3 text-xs text-slate-400">※ 僅統計「比賽結果」為「完賽」且具有效成績之紀錄，依「比賽項目＋水道類型」分組，保留原始秒數字串。</p>
+      <div id="pbContent" class="pb-content">
+        <div id="pbGrid" class="pb-grid"></div>
+        <p class="pb-note">※ 自動統計「比賽結果」為「完賽」且具合法成績之紀錄，依「比賽項目 × 水道類型」分組並保留原始毫秒字串。</p>
       </div>
     </section>
 
-    <!-- 多條件查詢工具列 -->
-    <section class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm space-y-3">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-        <!-- 全欄位關鍵字搜尋 -->
-        <div class="sm:col-span-2 relative">
-          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
-          <input id="searchInput" type="text" placeholder="搜尋任意欄位（比賽名稱、日期、地點、成績...）" class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
-        </div>
-
-        <!-- 動態下拉篩選器 -->
-        <select id="eventFilter" class="hidden w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+    <!-- 多條件篩選列 -->
+    <section class="card filter-card">
+      <div class="filter-controls">
+        <input id="searchInput" type="text" class="input" placeholder="搜尋任意欄位關鍵字（比賽名稱、日期、地點、成績...）">
+        <select id="eventFilter" class="select hidden">
           <option value="">所有比賽項目</option>
         </select>
-
-        <select id="poolFilter" class="hidden w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+        <select id="poolFilter" class="select hidden">
           <option value="">所有水道類型</option>
         </select>
-
-        <select id="startFilter" class="hidden w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
-          <option value="">所有出發方式</option>
-        </select>
-
-        <select id="resultFilter" class="hidden w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
+        <select id="resultFilter" class="select hidden">
           <option value="">所有比賽結果</option>
         </select>
       </div>
 
-      <!-- 工具列底部：筆數統計與動作按鈕 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-        <div class="text-sm text-slate-600 tabular-nums">
-          顯示 <span id="filteredCount" class="font-semibold text-slate-900">0</span> / 總計 <span id="totalCount" class="font-semibold text-slate-900">0</span> 筆
+      <div class="filter-footer">
+        <div>
+          顯示 <strong id="filteredCount">0</strong> / 共 <strong id="totalCount">0</strong> 筆
         </div>
-        <div class="flex items-center gap-2">
-          <button id="resetBtn" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
-            重設篩選
-          </button>
-          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-            </svg>
-            匯出篩選結果 (CSV)
-          </button>
-        </div>
+        <button id="resetBtn" type="button" class="btn">重設篩選</button>
       </div>
     </section>
 
-    <!-- 主成績表格：100% 與後端 Google 試算表顯示格式一致 -->
-    <section class="bg-white border border-slate-300 rounded-xl shadow-sm overflow-hidden">
-      <div class="sheet-scroll overflow-x-auto max-h-[68vh] overflow-y-auto">
-        <table class="w-full border-collapse text-sm text-left">
-          <thead id="tableHead" class="sticky top-0 z-10"></thead>
-          <tbody id="tableBody" class="divide-y divide-slate-200">
+    <!-- 主成績表格（100% 與後端試算表一致） -->
+    <section class="sheet-card">
+      <div class="sheet-scroll">
+        <table class="sheet-table">
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody">
             <tr>
-              <td class="px-4 py-10 text-center text-slate-500">載入資料中...</td>
+              <td class="state-cell">正在載入最新成績資料...</td>
             </tr>
           </tbody>
         </table>
@@ -162,95 +628,21 @@ a<!DOCTYPE html>
 
   </main>
 
-  <!-- 頁尾 -->
-  <footer class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center text-xs text-slate-400">
-    主表格欄位名稱、順序、列順序與儲存格內容皆 100% 與後端試算表同步
+  <footer class="footer">
+    主表格欄位名稱、順序、列順序與儲存格文字 100% 與後端 Google 試算表同步
   </footer>
 
-  <!-- 設定彈窗：串接後端 API / 匯入 CSV / 切換示範資料 -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-slate-200">
-      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-        <h2 class="text-lg font-bold text-slate-900">資料來源與後端 API 設定</h2>
-        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-5">
-        <!-- GAS API URL 設定 -->
-        <div class="space-y-2">
-          <label for="apiUrlInput" class="block text-sm font-semibold text-slate-700">Google Apps Script 網頁應用程式網址</label>
-          <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/xxxxx/exec" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500">
-          <p class="text-xs text-slate-500 leading-relaxed">
-            設定將儲存在此瀏覽器（localStorage）。若要部署至 GitHub Pages 讓所有人直接讀取，請直接編輯本檔案程式碼最上方的 <code class="px-1 py-0.5 bg-slate-100 rounded text-slate-700">https://script.google.com/macros/s/AKfycbzipi3ClwzwzhNjs0aRL9y7l_ZNw6jNFMrJyrhoxoYjSBEGs4VdHFFC4tSV42TPguwC/execL</code>。
-          </p>
-          <div class="pt-1 flex gap-2">
-            <button id="saveApiBtn" type="button" class="flex-1 px-4 py-2 rounded-lg text-sm font-medium bg-sky-600 text-white hover:bg-sky-700 transition cursor-pointer">
-              儲存並連線
-            </button>
-          </div>
-        </div>
-
-        <hr class="border-slate-200">
-
-        <!-- 其他資料來源切換 -->
-        <div class="space-y-2.5">
-          <div class="text-sm font-semibold text-slate-700">本機測試與示範資料</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button id="importCsvTriggerBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition cursor-pointer">
-              <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-              </svg>
-              匯入本機 CSV 檔案
-            </button>
-            <input id="csvFileInput" type="file" accept=".csv,text/csv" class="hidden">
-
-            <button id="useDemoBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-lg text-sm font-medium border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 transition cursor-pointer">
-              <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-              </svg>
-              切換回內建示範資料
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 浮動通知 Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-opacity duration-200"></div>
+  <!-- 浮動通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     // =========================================================================
-    // 部署設定區：若要部署到 GitHub Pages，請將你的 GAS 網頁應用程式網址填在下方引號中
+    // 固定後端 API 網址（網頁載入時自動連線，無需手動輸入）
     // =========================================================================
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzipi3ClwzwzhNjs0aRL9y7l_ZNw6jNFMrJyrhoxoYjSBEGs4VdHFFC4tSV42TPguwC/exec';
-    const STORAGE_KEY_API = 'swim_results_gas_api_url';
-
-    // 內建示範資料（100% 依照 游泳比賽成績.csv 原始內容與順序）
-    const DEMO_DATA = {
-      headers: ["比賽名稱", "比賽日期", "比賽項目", "比賽成績", "比賽地點", "水道類型", "出發方式", "比賽結果"],
-      rows: [
-        ["115年全國身心障國民運動會", "2026-05-23", "50M蛙式", "00:34.10", "北市大詩欣館", "長池", "跳台", "完賽"],
-        ["115年全國身心障國民運動會", "2026-05-24", "100M蛙式", "00:46.07", "北市大詩欣館", "長池", "跳台", "完賽"],
-        ["115年全國身心障國民運動會", "2026-05-25", "50M自由式", "", "北市大詩欣館", "長池", "跳台", "完賽"],
-        ["2026第二屆元智盃全國分齡短水道游泳錦標賽", "2026-10-30", "50M仰式", "00:35.28", "元智大學健康休閒中心游泳池", "短池", "水中", "未完賽"],
-        ["2026第二屆元智盃全國分齡短水道游泳錦標賽", "2026-10-30", "50M蛙式", "", "元智大學健康休閒中心游泳池", "短池", "水中", "完賽"],
-        ["2026 第七屆 XPORTS 盃游泳分齡邀請賽", "2026-12-13", "50M蛙式", "00:45.89", "臺北大學運動中心", "短池", "跳台", "完賽"],
-        ["2026 第七屆 XPORTS 盃游泳分齡邀請賽", "2026-12-13", "50M蝶式", "00:43.07", "臺北大學運動中心", "短池", "跳台", "完賽"],
-        ["新北市115年《游泳》基層人才培訓分齡賽", "2026-12-19", "50M自由式", "00:38.82", "新北市基層選手游泳訓練館", "長池", "跳台", "完賽"],
-        ["三峽測試", "2026-12-19", "50M自由式", "00:39.71", "三峽國民運動中心", "長池", "跳台", "完賽"]
-      ]
-    };
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzWPlSfWxK9CKer-BWmwTgu0X4KkYNWI_4mML7tvzZX6vpco1J4af5O2zP6uwiOYGtf/exec';
 
     // 應用程式狀態
-    let state = {
-      sourceType: 'demo', // 'demo' | 'api' | 'csv'
-      sourceName: '內建示範資料',
-      apiUrl: '',
+    const state = {
       headers: [],
       rows: [],
       filteredRows: [],
@@ -260,7 +652,6 @@ a<!DOCTYPE html>
         event: -1,
         time: -1,
         pool: -1,
-        start: -1,
         result: -1
       }
     };
@@ -269,16 +660,9 @@ a<!DOCTYPE html>
     const el = {
       statusDot: document.getElementById('statusDot'),
       statusText: document.getElementById('statusText'),
-      syncBtn: document.getElementById('syncBtn'),
-      syncIcon: document.getElementById('syncIcon'),
-      openSettingsBtn: document.getElementById('openSettingsBtn'),
-      settingsModal: document.getElementById('settingsModal'),
-      closeSettingsBtn: document.getElementById('closeSettingsBtn'),
-      apiUrlInput: document.getElementById('apiUrlInput'),
-      saveApiBtn: document.getElementById('saveApiBtn'),
-      importCsvTriggerBtn: document.getElementById('importCsvTriggerBtn'),
-      csvFileInput: document.getElementById('csvFileInput'),
-      useDemoBtn: document.getElementById('useDemoBtn'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      refreshIcon: document.getElementById('refreshIcon'),
+      exportBtn: document.getElementById('exportBtn'),
       pbToggleBtn: document.getElementById('pbToggleBtn'),
       pbChevron: document.getElementById('pbChevron'),
       pbContent: document.getElementById('pbContent'),
@@ -287,10 +671,8 @@ a<!DOCTYPE html>
       searchInput: document.getElementById('searchInput'),
       eventFilter: document.getElementById('eventFilter'),
       poolFilter: document.getElementById('poolFilter'),
-      startFilter: document.getElementById('startFilter'),
       resultFilter: document.getElementById('resultFilter'),
       resetBtn: document.getElementById('resetBtn'),
-      exportCsvBtn: document.getElementById('exportCsvBtn'),
       filteredCount: document.getElementById('filteredCount'),
       totalCount: document.getElementById('totalCount'),
       tableHead: document.getElementById('tableHead'),
@@ -300,19 +682,16 @@ a<!DOCTYPE html>
 
     let toastTimer = null;
 
-    // 顯示浮動提示訊息（取代 alert）
+    // 顯示浮動通知
     function showToast(message, type = 'info') {
       clearTimeout(toastTimer);
       el.toast.textContent = message;
-      el.toast.className = 'fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white transition-opacity duration-200';
-      if (type === 'success') el.toast.classList.add('bg-emerald-600');
-      else if (type === 'error') el.toast.classList.add('bg-rose-600');
-      else el.toast.classList.add('bg-slate-800');
-
-      el.toast.classList.remove('hidden');
+      el.toast.className = 'toast show';
+      if (type === 'success') el.toast.classList.add('success');
+      if (type === 'error') el.toast.classList.add('error');
       toastTimer = setTimeout(() => {
-        el.toast.classList.add('hidden');
-      }, 3200);
+        el.toast.classList.remove('show');
+      }, 3000);
     }
 
     // HTML 特殊字元跳脫
@@ -322,43 +701,40 @@ a<!DOCTYPE html>
       }[m]));
     }
 
-    // 取得目前時間字串 HH:MM:SS
-    function getCurrentTimeStr() {
-      const now = new Date();
-      return now.toTimeString().slice(0, 8);
+    // 取得目前時間字串 YYYY/MM/DD HH:MM:SS
+    function getTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
     }
 
-    // 更新頂部資料來源狀態列
-    function updateStatus(type, text) {
+    // 更新連線狀態列
+    function setStatus(type, text) {
+      el.statusDot.className = `status-dot ${type}`;
       el.statusText.textContent = text;
-      el.statusDot.className = 'inline-block w-2 h-2 rounded-full';
-      if (type === 'api') el.statusDot.classList.add('bg-emerald-500');
-      else if (type === 'csv') el.statusDot.classList.add('bg-sky-500');
-      else if (type === 'error') el.statusDot.classList.add('bg-rose-500');
-      else el.statusDot.classList.add('bg-amber-400');
     }
 
-    // 解析時間字串為總秒數（僅供 PB 比較用，不影響主表顯示）
+    // 將 MM:SS.xx（或 HH:MM:SS.xx / 秒數）轉為總秒數，僅供 PB 比較用
     function parseTimeToSeconds(timeStr) {
       if (!timeStr) return Infinity;
       const trimmed = String(timeStr).trim();
       if (!trimmed) return Infinity;
       const parts = trimmed.split(':');
       if (parts.length === 2) {
-        const min = parseFloat(parts[0]);
-        const sec = parseFloat(parts[1]);
-        if (!isNaN(min) && !isNaN(sec)) return min * 60 + sec;
+        const m = parseFloat(parts[0]);
+        const s = parseFloat(parts[1]);
+        if (!isNaN(m) && !isNaN(s)) return m * 60 + s;
       } else if (parts.length === 3) {
-        const hr = parseFloat(parts[0]);
-        const min = parseFloat(parts[1]);
-        const sec = parseFloat(parts[2]);
-        if (!isNaN(hr) && !isNaN(min) && !isNaN(sec)) return hr * 3600 + min * 60 + sec;
+        const h = parseFloat(parts[0]);
+        const m = parseFloat(parts[1]);
+        const s = parseFloat(parts[2]);
+        if (!isNaN(h) && !isNaN(m) && !isNaN(s)) return h * 3600 + m * 60 + s;
       }
       const num = parseFloat(trimmed);
       return isNaN(num) ? Infinity : num;
     }
 
-    // 將後端回傳資料標準化為 { headers, rows }，同時相容 { headers, rows } 與物件陣列
+    // 相容兩種後端 JSON 格式：{ headers, rows } 與物件陣列 [{...}, ...]
     function normalizeData(raw) {
       if (raw && Array.isArray(raw.headers) && Array.isArray(raw.rows)) {
         return {
@@ -372,38 +748,10 @@ a<!DOCTYPE html>
         const rows = raw.map(obj => headers.map(h => String(obj[h] ?? '')));
         return { headers, rows };
       }
-      throw new Error('回傳資料格式無法辨識');
+      throw new Error('後端回傳的資料不是有效的 JSON 表格格式');
     }
 
-    // 載入資料至畫面
-    function applyDataset(headers, rows) {
-      state.headers = headers;
-      state.rows = rows;
-
-      // 動態偵測各篩選與 PB 欄位索引（不寫死欄位順序）
-      state.colIdx = {
-        name: headers.indexOf('比賽名稱'),
-        date: headers.indexOf('比賽日期'),
-        event: headers.indexOf('比賽項目'),
-        time: headers.indexOf('比賽成績'),
-        pool: headers.indexOf('水道類型'),
-        start: headers.indexOf('出發方式'),
-        result: headers.indexOf('比賽結果')
-      };
-
-      // 重設搜尋與篩選器選項
-      el.searchInput.value = '';
-      populateSelect(el.eventFilter, state.colIdx.event, '所有比賽項目');
-      populateSelect(el.poolFilter, state.colIdx.pool, '所有水道類型');
-      populateSelect(el.startFilter, state.colIdx.start, '所有出發方式');
-      populateSelect(el.resultFilter, state.colIdx.result, '所有比賽結果');
-
-      renderTableHead();
-      renderPBCards();
-      applyFilters();
-    }
-
-    // 動態產生下拉選單
+    // 動態產生下拉選單選項
     function populateSelect(selectEl, colIndex, defaultLabel) {
       selectEl.innerHTML = `<option value="">${defaultLabel}</option>`;
       if (colIndex === -1) {
@@ -426,48 +774,38 @@ a<!DOCTYPE html>
         el.tableHead.innerHTML = '';
         return;
       }
-      const ths = state.headers.map(h =>
-        `<th class="bg-slate-100 border-b border-r last:border-r-0 border-slate-300 px-3.5 py-2.5 font-semibold text-slate-700 whitespace-nowrap select-none">${escapeHtml(h)}</th>`
-      ).join('');
-      el.tableHead.innerHTML = `<tr>${ths}</tr>`;
+      el.tableHead.innerHTML = `<tr>${state.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>`;
     }
 
-    // 繪製表格內容（100% 原始文字、空白格維持空白、維持原始列順序）
+    // 繪製表格內容（100% 原樣輸出，空白維持空白，維持原始列順序）
     function renderTableBody(rows) {
       el.filteredCount.textContent = rows.length;
       el.totalCount.textContent = state.rows.length;
 
       if (rows.length === 0) {
         const span = Math.max(state.headers.length, 1);
-        el.tableBody.innerHTML = `<tr><td colspan="${span}" class="px-4 py-10 text-center text-slate-500">查無符合條件的資料</td></tr>`;
+        el.tableBody.innerHTML = `<tr><td colspan="${span}" class="state-cell">查無符合條件的成績資料</td></tr>`;
         return;
       }
 
-      const html = rows.map(row => {
-        const tds = state.headers.map((_, i) => {
-          const val = row[i] ?? '';
-          return `<td class="border-r last:border-r-0 border-slate-200 px-3.5 py-2 text-slate-800 whitespace-nowrap tabular-nums">${escapeHtml(val)}</td>`;
-        }).join('');
-        return `<tr class="hover:bg-sky-50/40 transition-colors">${tds}</tr>`;
+      el.tableBody.innerHTML = rows.map(row => {
+        const cells = state.headers.map((_, i) => `<td>${escapeHtml(row[i] ?? '')}</td>`).join('');
+        return `<tr>${cells}</tr>`;
       }).join('');
-
-      el.tableBody.innerHTML = html;
     }
 
-    // 計算並繪製個人最佳成績（PB）看板
+    // 計算並繪製 PB 看板
     function renderPBCards() {
       const { event, time, pool, result, date, name } = state.colIdx;
       if (event === -1 || time === -1) {
         el.pbCountBadge.textContent = '0 項';
-        el.pbGrid.innerHTML = '<div class="col-span-full text-sm text-slate-500">目前資料表缺少「比賽項目」或「比賽成績」欄位，無法自動統計 PB。</div>';
+        el.pbGrid.innerHTML = '<div style="font-size:0.85rem;color:#64748b;">目前資料表缺少「比賽項目」或「比賽成績」欄位，無法自動統計 PB。</div>';
         return;
       }
 
       const bestMap = {};
       state.rows.forEach(row => {
-        // 若有比賽結果欄位，僅採計「完賽」
         if (result !== -1 && row[result] !== '完賽') return;
-
         const rawTime = row[time];
         const sec = parseTimeToSeconds(rawTime);
         if (sec === Infinity) return;
@@ -492,19 +830,19 @@ a<!DOCTYPE html>
       el.pbCountBadge.textContent = `${keys.length} 項`;
 
       if (keys.length === 0) {
-        el.pbGrid.innerHTML = '<div class="col-span-full text-sm text-slate-500">尚無可統計之完賽成績紀錄。</div>';
+        el.pbGrid.innerHTML = '<div style="font-size:0.85rem;color:#64748b;">尚無可統計之完賽成績紀錄。</div>';
         return;
       }
 
       el.pbGrid.innerHTML = keys.map(k => {
         const item = bestMap[k];
         const poolLabel = item.pool ? `（${escapeHtml(item.pool)}）` : '';
-        const metaText = [item.date, item.meet].filter(Boolean).join(' · ');
+        const meta = [item.date, item.meet].filter(Boolean).join(' · ');
         return `
-          <div class="bg-white border border-slate-200 border-l-4 border-l-sky-600 rounded-lg p-3.5 shadow-xs">
-            <div class="text-xs font-medium text-slate-500">${escapeHtml(item.event)}${poolLabel}</div>
-            <div class="mt-1 text-2xl font-bold text-sky-700 tabular-nums">${escapeHtml(item.rawTime)}</div>
-            <div class="mt-1 text-xs text-slate-400 truncate" title="${escapeHtml(metaText)}">${escapeHtml(metaText)}</div>
+          <div class="pb-card">
+            <div class="pb-event">${escapeHtml(item.event)}${poolLabel}</div>
+            <div class="pb-time">${escapeHtml(item.rawTime)}</div>
+            <div class="pb-meta" title="${escapeHtml(meta)}">${escapeHtml(meta)}</div>
           </div>
         `;
       }).join('');
@@ -515,135 +853,133 @@ a<!DOCTYPE html>
       const keyword = el.searchInput.value.trim().toLowerCase();
       const eventVal = el.eventFilter.value;
       const poolVal = el.poolFilter.value;
-      const startVal = el.startFilter.value;
       const resultVal = el.resultFilter.value;
-
-      const { event, pool, start, result } = state.colIdx;
+      const { event, pool, result } = state.colIdx;
 
       state.filteredRows = state.rows.filter(row => {
         const matchKeyword = !keyword || row.some(cell => String(cell).toLowerCase().includes(keyword));
         const matchEvent = !eventVal || event === -1 || row[event] === eventVal;
         const matchPool = !poolVal || pool === -1 || row[pool] === poolVal;
-        const matchStart = !startVal || start === -1 || row[start] === startVal;
         const matchResult = !resultVal || result === -1 || row[result] === resultVal;
-        return matchKeyword && matchEvent && matchPool && matchStart && matchResult;
+        return matchKeyword && matchEvent && matchPool && matchResult;
       });
 
       renderTableBody(state.filteredRows);
     }
 
-    // 從 GAS API 抓取資料
-    async function fetchFromApi(url, isManualSync = false) {
-      if (!url) {
-        loadDemoData();
-        return;
-      }
+    // 顯示連線失敗與排查建議
+    function renderErrorState(errMessage) {
+      const isLibraryUrl = API_URL.includes('/macros/library/');
+      const span = Math.max(state.headers.length, 1);
 
-      el.syncIcon.classList.add('animate-spin');
-      el.syncBtn.disabled = true;
+      el.tableHead.innerHTML = '';
+      el.filteredCount.textContent = '0';
+      el.totalCount.textContent = '0';
+      el.pbCountBadge.textContent = '0 項';
+      el.pbGrid.innerHTML = '<div style="font-size:0.85rem;color:#64748b;">尚未取得成績資料。</div>';
+
+      el.tableBody.innerHTML = `
+        <tr>
+          <td colspan="${span}" class="state-cell">
+            <div class="error-box">
+              <div class="error-title">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <line x1="12" y1="8" x2="12" y2="12"/>
+                  <line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                無法讀取後端成績資料
+              </div>
+              <p class="error-detail">錯誤訊息：${escapeHtml(errMessage)}</p>
+              <ul class="error-tips">
+                ${isLibraryUrl ? '<li><strong>偵測到網址為程式庫格式（<code>/macros/library/</code>）</strong>：瀏覽器無法直接以 API 讀取程式庫網址。請在 Apps Script 點選「部署 → 新增部署作業 → 類型選『網頁應用程式』」，取得結尾為 <code>/exec</code> 的 <code>/macros/s/.../exec</code> 網址並更新 <code>API_URL</code>。</li>' : ''}
+                <li><strong>確認部署權限</strong>：在 Apps Script 網頁應用程式部署設定中，「執行身分」需設為<strong>我</strong>，「誰可以存取」需設為<strong>所有人</strong>，否則瀏覽器會因登入轉址產生 CORS 錯誤。</li>
+                <li><strong>確認回傳格式</strong>：請確認 <code>doGet()</code> 使用 <code>ContentService.createTextOutput(JSON.stringify(...)).setMimeType(ContentService.MimeType.JSON)</code>。</li>
+              </ul>
+              <button id="retryBtn" type="button" class="btn btn-primary">重試連線</button>
+            </div>
+          </td>
+        </tr>
+      `;
+
+      const retryBtn = document.getElementById('retryBtn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', () => fetchData(true));
+      }
+    }
+
+    // 自動向 API_URL 抓取資料
+    async function fetchData(isManual = false) {
+      el.refreshBtn.disabled = true;
+      el.refreshIcon.classList.add('spin');
+      setStatus('loading', '正在連線至後端 API 取得最新成績...');
 
       try {
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const json = await res.json();
-        const { headers, rows } = normalizeData(json);
-
-        state.sourceType = 'api';
-        state.apiUrl = url;
-        applyDataset(headers, rows);
-        updateStatus('api', `已連線：Google 試算表（最後更新 ${getCurrentTimeStr()}）`);
-        if (isManualSync) showToast('已成功同步最新試算表成績', 'success');
-      } catch (err) {
-        updateStatus('error', `連線失敗：${err.message}`);
-        showToast(`讀取 API 失敗：${err.message}`, 'error');
-      } finally {
-        el.syncIcon.classList.remove('animate-spin');
-        el.syncBtn.disabled = false;
-      }
-    }
-
-    // 載入內建示範資料
-    function loadDemoData() {
-      state.sourceType = 'demo';
-      applyDataset(DEMO_DATA.headers, DEMO_DATA.rows);
-      updateStatus('demo', '目前顯示：內建示範資料（游泳比賽成績.csv）');
-    }
-
-    // 解析 CSV 文字（支援引號包覆與換行）
-    function parseCsvText(text) {
-      const cleanText = text.replace(/^\uFEFF/, ''); // 移除 BOM
-      const rows = [];
-      let currentRow = [];
-      let currentVal = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < cleanText.length; i++) {
-        const char = cleanText[i];
-        const nextChar = cleanText[i + 1];
-
-        if (inQuotes) {
-          if (char === '"' && nextChar === '"') {
-            currentVal += '"';
-            i++;
-          } else if (char === '"') {
-            inQuotes = false;
-          } else {
-            currentVal += char;
-          }
-        } else {
-          if (char === '"') {
-            inQuotes = true;
-          } else if (char === ',') {
-            currentRow.push(currentVal);
-            currentVal = '';
-          } else if (char === '\r' && nextChar === '\n') {
-            currentRow.push(currentVal);
-            rows.push(currentRow);
-            currentRow = [];
-            currentVal = '';
-            i++;
-          } else if (char === '\n' || char === '\r') {
-            currentRow.push(currentVal);
-            rows.push(currentRow);
-            currentRow = [];
-            currentVal = '';
-          } else {
-            currentVal += char;
-          }
+        const res = await fetch(API_URL, { cache: 'no-store' });
+        if (!res.ok) {
+          throw new Error(`伺服器回應錯誤（HTTP ${res.status}）`);
         }
-      }
-      if (currentVal !== '' || currentRow.length > 0) {
-        currentRow.push(currentVal);
-        rows.push(currentRow);
-      }
 
-      const nonEmptyRows = rows.filter(r => r.some(cell => cell.trim() !== ''));
-      if (nonEmptyRows.length === 0) return { headers: [], rows: [] };
-      return {
-        headers: nonEmptyRows[0],
-        rows: nonEmptyRows.slice(1)
-      };
+        const text = await res.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          throw new Error('回傳內容非 JSON 格式（可能被導向至 Google 登入頁或錯誤頁）');
+        }
+
+        const { headers, rows } = normalizeData(json);
+        state.headers = headers;
+        state.rows = rows;
+
+        // 動態偵測欄位索引
+        state.colIdx = {
+          name: headers.indexOf('比賽名稱'),
+          date: headers.indexOf('比賽日期'),
+          event: headers.indexOf('比賽項目'),
+          time: headers.indexOf('比賽成績'),
+          pool: headers.indexOf('水道類型'),
+          result: headers.indexOf('比賽結果')
+        };
+
+        el.searchInput.value = '';
+        populateSelect(el.eventFilter, state.colIdx.event, '所有比賽項目');
+        populateSelect(el.poolFilter, state.colIdx.pool, '所有水道類型');
+        populateSelect(el.resultFilter, state.colIdx.result, '所有比賽結果');
+
+        renderTableHead();
+        renderPBCards();
+        applyFilters();
+
+        setStatus('connected', `已連線 · 最後更新：${getTimestamp()}`);
+        if (isManual) showToast(`已同步最新資料（共 ${rows.length} 筆）`, 'success');
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        setStatus('error', `連線失敗 · ${getTimestamp()}`);
+        renderErrorState(msg);
+        if (isManual) showToast('連線失敗，請查看排查建議', 'error');
+      } finally {
+        el.refreshBtn.disabled = false;
+        el.refreshIcon.classList.remove('spin');
+      }
     }
 
-    // 匯出目前篩選結果為 CSV（含 UTF-8 BOM）
-    function exportFilteredCsv() {
+    // 匯出目前篩選結果為 CSV（含 UTF-8 BOM 確保 Excel 不亂碼）
+    function exportCsv() {
       if (state.headers.length === 0) {
         showToast('目前沒有可匯出的資料', 'error');
         return;
       }
 
-      const escapeCsvCell = (val) => {
+      const escapeCell = val => {
         const str = String(val ?? '');
-        if (/[",\r\n]/.test(str)) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return str;
+        return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
       };
 
       const lines = [
-        state.headers.map(escapeCsvCell).join(','),
+        state.headers.map(escapeCell).join(','),
         ...state.filteredRows.map(row =>
-          state.headers.map((_, i) => escapeCsvCell(row[i] ?? '')).join(',')
+          state.headers.map((_, i) => escapeCell(row[i] ?? '')).join(',')
         )
       ];
 
@@ -661,26 +997,17 @@ a<!DOCTYPE html>
       showToast(`已匯出 ${state.filteredRows.length} 筆資料為 CSV`, 'success');
     }
 
-    // 開關設定彈窗
-    function openModal() {
-      el.apiUrlInput.value = state.apiUrl || localStorage.getItem(STORAGE_KEY_API) || DEFAULT_API_URL;
-      el.settingsModal.classList.remove('hidden');
-      el.settingsModal.classList.add('flex');
-    }
+    // 綁定事件
+    el.refreshBtn.addEventListener('click', () => fetchData(true));
+    el.exportBtn.addEventListener('click', exportCsv);
 
-    function closeModal() {
-      el.settingsModal.classList.add('hidden');
-      el.settingsModal.classList.remove('flex');
-    }
-
-    // 事件綁定
     el.pbToggleBtn.addEventListener('click', () => {
-      const isHidden = el.pbContent.classList.toggle('hidden');
-      el.pbToggleBtn.setAttribute('aria-expanded', String(!isHidden));
-      el.pbChevron.classList.toggle('rotate-180', !isHidden);
+      const isOpen = el.pbContent.classList.toggle('open');
+      el.pbChevron.classList.toggle('open', isOpen);
+      el.pbToggleBtn.setAttribute('aria-expanded', String(isOpen));
     });
 
-    [el.searchInput, el.eventFilter, el.poolFilter, el.startFilter, el.resultFilter].forEach(ctrl => {
+    [el.searchInput, el.eventFilter, el.poolFilter, el.resultFilter].forEach(ctrl => {
       ctrl.addEventListener('input', applyFilters);
       ctrl.addEventListener('change', applyFilters);
     });
@@ -689,81 +1016,14 @@ a<!DOCTYPE html>
       el.searchInput.value = '';
       el.eventFilter.value = '';
       el.poolFilter.value = '';
-      el.startFilter.value = '';
       el.resultFilter.value = '';
       applyFilters();
     });
 
-    el.exportCsvBtn.addEventListener('click', exportFilteredCsv);
-
-    el.syncBtn.addEventListener('click', () => {
-      if (state.sourceType === 'api' && state.apiUrl) {
-        fetchFromApi(state.apiUrl, true);
-      } else {
-        showToast('目前為本機/示範資料模式，請先設定後端 API 網址以即時同步', 'info');
-      }
+    // 頁面載入後自動連線抓取資料
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchData(false);
     });
-
-    el.openSettingsBtn.addEventListener('click', openModal);
-    el.closeSettingsBtn.addEventListener('click', closeModal);
-    el.settingsModal.addEventListener('click', (e) => {
-      if (e.target === el.settingsModal) closeModal();
-    });
-
-    el.saveApiBtn.addEventListener('click', () => {
-      const url = el.apiUrlInput.value.trim();
-      if (!url) {
-        showToast('請輸入有效的 Google Apps Script 網址', 'error');
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY_API, url);
-      closeModal();
-      fetchFromApi(url, true);
-    });
-
-    el.useDemoBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY_API);
-      state.apiUrl = '';
-      closeModal();
-      loadDemoData();
-      showToast('已切換回內建示範資料', 'info');
-    });
-
-    el.importCsvTriggerBtn.addEventListener('click', () => {
-      el.csvFileInput.value = '';
-      el.csvFileInput.click();
-    });
-
-    el.csvFileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (evt) => {
-        try {
-          const { headers, rows } = parseCsvText(evt.target.result);
-          if (headers.length === 0) throw new Error('檔案內容為空');
-          state.sourceType = 'csv';
-          applyDataset(headers, rows);
-          updateStatus('csv', `本機檔案：${file.name}（載入時間 ${getCurrentTimeStr()}）`);
-          closeModal();
-          showToast(`成功匯入 ${file.name}（共 ${rows.length} 筆）`, 'success');
-        } catch (err) {
-          showToast(`CSV 解析失敗：${err.message}`, 'error');
-        }
-      };
-      reader.readAsText(file, 'UTF-8');
-    });
-
-    // 頁面初始化
-    (function init() {
-      const savedApi = localStorage.getItem(STORAGE_KEY_API);
-      const targetApi = savedApi || DEFAULT_API_URL;
-      if (targetApi) {
-        fetchFromApi(targetApi, false);
-      } else {
-        loadDemoData();
-      }
-    })();
   </script>
 </body>
 </html>
